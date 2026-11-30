@@ -6,7 +6,7 @@ reads plain JSON files from `public/data/`. There is no server or API.
 The benchmark itself (running the agents) lives in the separate
 `mini-vending-bench` repo. This repo only shows the results.
 
-Live site: https://kourgeorge.github.io/mini-vending-bench-leaderboard/
+Live site: https://vending.kour.me/
 
 ## Update the results
 
@@ -59,7 +59,7 @@ public/data/
 
 ```
 npm install
-npm run dev        # http://localhost:5173/mini-vending-bench-leaderboard/
+npm run dev        # http://localhost:5173/
 npm run build
 npm run preview
 ```
@@ -68,5 +68,5 @@ npm run preview
 
 - The site uses hash routes (`#/`, `#/runs`, `#/run/<subdir>/<runId>`), so
   refreshing a page works on GitHub Pages.
-- The Vite base path is `/mini-vending-bench-leaderboard/`. If you rename the
+- The Vite base path is `/` (custom domain vending.kour.me, set by `public/CNAME`). If you rename the
   repo, change `base` in `vite.config.js`.

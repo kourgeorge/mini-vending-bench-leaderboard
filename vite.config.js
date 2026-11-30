@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url';
 
 export default defineConfig({
   // GitHub Pages serves this repo at /mini-vending-bench-leaderboard/
-  base: '/mini-vending-bench-leaderboard/',
+  base: '/',
   plugins: [react()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
