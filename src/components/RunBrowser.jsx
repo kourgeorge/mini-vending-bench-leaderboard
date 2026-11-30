@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import styles from './RunBrowser.module.css';
+import { fetchData } from '@/api.js';
 
 function StatusBadge({ status }) {
   return (
@@ -21,8 +22,7 @@ function formatStartedAt(iso) {
 export default function RunBrowser({ onSelect }) {
   const { data: runs = [], isLoading, error, refetch } = useQuery({
     queryKey: ['runs'],
-    queryFn: () => fetch('/api/runs').then(r => r.json()),
-    refetchInterval: 5000,
+    queryFn: () => fetchData('runs.json', []),
   });
 
   if (isLoading) return <div className={styles.loading}>Loading runs…</div>;
