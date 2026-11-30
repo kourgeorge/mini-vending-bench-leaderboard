@@ -10,16 +10,23 @@ Live site: https://vending.kour.me/
 
 ## Update the results
 
-1. In the `mini-vending-bench` repo, run the export script
-   (`scripts/export_results.js`). It writes the JSON files described below.
-2. Copy the exported files into `public/data/` in this repo (replace the old ones).
-3. Commit and push to `main`:
+Run one command from this repo:
 
-   ```
-   git add public/data
-   git commit -m "Update results"
-   git push
-   ```
+```
+npm run publish-results
+```
+
+It exports the results from the `mini-vending-bench` repo, replaces
+`public/data/`, checks the site still builds, then commits
+("Update results (date, N runs)") and pushes to `main`.
+
+- The benchmark repo is expected at `../mini-vending-bench`. Use
+  `BENCH_REPO=/other/path npm run publish-results` to change that.
+- `npm run publish-results -- --no-push` commits but does not push.
+- `npm run publish-results -- --dry-run` does everything except commit and push,
+  and shows what would change.
+- It stops if you have other uncommitted changes outside `public/data`, and it
+  never force pushes.
 
 The GitHub Actions workflow (`.github/workflows/pages.yml`) builds the site and
 deploys it on every push to `main`.

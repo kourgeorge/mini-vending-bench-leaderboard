@@ -239,6 +239,11 @@ export default function Leaderboard({ onSelectRun, embedded = false }) {
       <div className={styles.tableCard}>
         <div className={styles.tableHeader}>
           <h3 className={styles.chartTitle}>Rankings</h3>
+          <a
+            className={styles.sortBtn}
+            style={{ textDecoration: 'none' }}
+            href={`#/compare?m=${sorted.slice(0, 3).map(m => encodeURIComponent(m.model)).join(',')}`}
+          >Compare top 3 →</a>
           <div className={styles.sortRow}>
             <span className={styles.sortLabel}>Sort by:</span>
             {SORT_OPTIONS.map(opt => (

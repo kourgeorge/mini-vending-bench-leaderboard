@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import RunBrowser from './components/RunBrowser.jsx';
 import RunDashboard from './components/RunDashboard.jsx';
+import Compare from './components/Compare.jsx';
 import Leaderboard from './components/Leaderboard.jsx';
 import { fetchData, BASE } from './api.js';
 import styles from './App.module.css';
@@ -11,8 +12,13 @@ import styles from './App.module.css';
 //   #/runs                   all runs
 //   #/run/<subdir>/<runId>   one run
 function parseHash() {
-  const parts = window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  const parts = window.location.hash.split('?')[0].replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   if (parts[0] === 'runs') return { page: 'runs' };
+  if (parts[0] === 'compare') {
+    const q = new URLSearchParams(window.location.hash.split('?')[1] || '');
+    const models = (q.get('m') || '').split(',').filter(Boolean).slice(0, 4);
+    return { page: 'compare', models };
+  }
   if (parts[0] === 'run' && parts.length >= 3) return { page: 'run', subdir: parts[1], runId: parts[2] };
   return { page: 'home' };
 }
@@ -76,6 +82,10 @@ export default function App() {
     window.location.hash = p === 'home' ? '#/' : `#/${p}`;
   }
 
+  function setCompareModels(models) {
+    window.location.hash = `#/compare${models.length ? `?m=${models.map(encodeURIComponent).join(',')}` : ''}`;
+  }
+
   function handleSelectRun(run) {
     window.location.hash = `#/run/${encodeURIComponent(run.subdir)}/${encodeURIComponent(run.runId)}`;
   }
@@ -106,6 +116,11 @@ export default function App() {
               className={`${styles.navLink} ${page === 'runs' ? styles.navLinkActive : ''}`}
               onClick={e => { e.preventDefault(); setPage('runs'); }}
             >Runs</a>
+            <a
+              href="#/compare"
+              className={`${styles.navLink} ${page === 'compare' ? styles.navLinkActive : ''}`}
+              onClick={e => { e.preventDefault(); setPage('compare'); }}
+            >Compare</a>
             <div className={styles.navDivider} />
             <a
               className={styles.navLink}
@@ -173,6 +188,14 @@ export default function App() {
         <main className={styles.subPage}>
           <div className={styles.subPageContent}>
             <RunBrowser onSelect={handleSelectRun} />
+          </div>
+        </main>
+      )}
+
+      {page === 'compare' && (
+        <main className={styles.subPage}>
+          <div className={styles.subPageContent}>
+            <Compare selected={route.models} onChange={setCompareModels} onSelectRun={handleSelectRun} />
           </div>
         </main>
       )}
