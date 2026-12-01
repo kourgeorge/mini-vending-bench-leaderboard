@@ -1,0 +1,111 @@
+name: Validate submission
+
+# SAFETY: this workflow uses pull_request_target so it can write a comment and a label on pull
+# requests that come from forks (a plain pull_request run gets a read-only token there).
+# That is only safe because of these rules, please keep them:
+#   1. The code that runs is ALWAYS the base branch (main). actions/checkout checks out the base
+#      branch by default with pull_request_target, and we never check out the PR branch.
+#   2. The submission file from the PR is only fetched as data (git fetch + git show) and written
+#      to a temp folder. It is parsed as JSON by the validator. It is never run, never imported,
+#      and no npm install is done.
+#   3. No secrets are used. The token can only write pull request comments and labels.
+on:
+  pull_request_target:
+    paths:
+      - 'submissions/**'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: validate-submission-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the base branch (trusted code only)
+        uses: actions/checkout@v4
+
+      - name: Fetch the PR commits as data (nothing is checked out or run)
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: git fetch --no-tags --depth=1 origin "pull/${PR}/head"
+
+      - name: Validate and report
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { execFileSync, spawnSync } = require('child_process');
+            const fs = require('fs');
+            const os = require('os');
+            const path = require('path');
+
+            const pr = context.payload.pull_request.number;
+            const { owner, repo } = context.repo;
+            const MARKER = '<!-- submission-check -->';
+            const errors = [];
+            const sections = [];
+
+            const files = await github.paginate(github.rest.pulls.listFiles, { owner, repo, pull_number: pr, per_page: 100 });
+            const inSubmissions = files.filter(f => f.filename.startsWith('submissions/'));
+            const pattern = /^submissions\/submission-[A-Za-z0-9._-]+\.json$/;
+
+            if (files.length !== inSubmissions.length) {
+              errors.push('A submission pull request may only change files in `submissions/`. Please move other changes to a separate pull request.');
+            }
+            if (inSubmissions.length !== 1) {
+              errors.push(`A submission pull request must add exactly one file (found ${inSubmissions.length}).`);
+            }
+
+            const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'submission-'));
+            for (const f of inSubmissions) {
+              if (!pattern.test(f.filename)) {
+                errors.push(`\`${f.filename}\`: the name must look like \`submissions/submission-<model>-<runId>.json\`.`);
+                continue;
+              }
+              if (f.status !== 'added') {
+                errors.push(`\`${f.filename}\`: submissions must be new files (this one was ${f.status}).`);
+                continue;
+              }
+              const target = path.join(tmp, path.basename(f.filename));
+              // Read the file as data from the PR commit, cut off just above the 5 MB limit.
+              const blob = spawnSync('git', ['show', `FETCH_HEAD:${f.filename}`], { maxBuffer: 6 * 1024 * 1024 });
+              const data = blob.stdout ? blob.stdout.subarray(0, 5 * 1024 * 1024 + 1024) : Buffer.alloc(0);
+              fs.writeFileSync(target, data);
+              // The validator is the base branch copy. Arguments are passed without a shell.
+              const res = spawnSync('node', ['scripts/validate_submission.js', target, '--dir', 'submissions'], { encoding: 'utf-8' });
+              sections.push(res.stdout || res.stderr || 'The validator printed nothing.');
+              if (res.status !== 0) errors.push(`\`${f.filename}\` did not pass the checks (see above).`);
+            }
+
+            const ok = errors.length === 0;
+            let body = `${MARKER}\n## Submission check: ${ok ? 'passed' : 'failed'}\n\n`;
+            body += sections.join('\n\n---\n\n');
+            if (errors.length) body += `\n\n${errors.map(e => `- ${e}`).join('\n')}`;
+            if (ok) body += '\n\nA maintainer will review this. After it is merged the site updates by itself.';
+            else body += '\n\nFix the problems and push again. This check runs again on every push.';
+
+            // Post or update one comment
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pr, per_page: 100 });
+            const mine = comments.find(c => c.body && c.body.startsWith(MARKER));
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number: pr, body });
+
+            // Labels
+            const want = ok ? 'submission-ok' : 'submission-failed';
+            const other = ok ? 'submission-failed' : 'submission-ok';
+            const colors = { 'submission-ok': '2ea44f', 'submission-failed': 'd73a4a' };
+            try {
+              await github.rest.issues.getLabel({ owner, repo, name: want });
+            } catch {
+              await github.rest.issues.createLabel({ owner, repo, name: want, color: colors[want] });
+            }
+            await github.rest.issues.addLabels({ owner, repo, issue_number: pr, labels: [want] });
+            try {
+              await github.rest.issues.removeLabel({ owner, repo, issue_number: pr, name: other });
+            } catch { /* label was not on the PR */ }
+
+            if (!ok) core.setFailed('Submission check failed. See the comment on the pull request.');

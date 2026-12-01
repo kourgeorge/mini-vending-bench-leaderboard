@@ -5,6 +5,7 @@ import {
   Tooltip, ResponsiveContainer, LabelList, ReferenceLine,
 } from 'recharts';
 import { fetchData } from '@/api.js';
+import SourceBadge from './SourceBadge.jsx';
 import styles from './Leaderboard.module.css';
 
 const MODEL_COLORS = [
@@ -286,6 +287,7 @@ export default function Leaderboard({ onSelectRun, embedded = false }) {
                   <span className={styles.colModel}>
                     <span className={styles.modelDot} style={{ background: color }} />
                     <span className={styles.modelName}>{entry.model}</span>
+                    <SourceBadge source={entry.source} />
                   </span>
                   <span className={styles.colNum}>{entry.runs}</span>
                   <span className={`${styles.colNum} ${entry.avgProfit >= 0 ? styles.green : styles.red} ${styles.highlight}`}>

@@ -4,6 +4,7 @@ import RunBrowser from './components/RunBrowser.jsx';
 import RunDashboard from './components/RunDashboard.jsx';
 import Compare from './components/Compare.jsx';
 import Leaderboard from './components/Leaderboard.jsx';
+import Submit from './components/Submit.jsx';
 import { fetchData, BASE } from './api.js';
 import styles from './App.module.css';
 
@@ -11,9 +12,11 @@ import styles from './App.module.css';
 //   #/                       home (leaderboard)
 //   #/runs                   all runs
 //   #/run/<subdir>/<runId>   one run
+//   #/submit                 how to submit a run
 function parseHash() {
   const parts = window.location.hash.split('?')[0].replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   if (parts[0] === 'runs') return { page: 'runs' };
+  if (parts[0] === 'submit') return { page: 'submit' };
   if (parts[0] === 'compare') {
     const q = new URLSearchParams(window.location.hash.split('?')[1] || '');
     const models = (q.get('m') || '').split(',').filter(Boolean).slice(0, 4);
@@ -121,6 +124,11 @@ export default function App() {
               className={`${styles.navLink} ${page === 'compare' ? styles.navLinkActive : ''}`}
               onClick={e => { e.preventDefault(); setPage('compare'); }}
             >Compare</a>
+            <a
+              href="#/submit"
+              className={`${styles.navLink} ${page === 'submit' ? styles.navLinkActive : ''}`}
+              onClick={e => { e.preventDefault(); setPage('submit'); }}
+            >Run your model</a>
             <div className={styles.navDivider} />
             <a
               className={styles.navLink}
@@ -160,6 +168,11 @@ export default function App() {
                   target="_blank"
                   rel="noreferrer"
                 >Read the Docs →</a>
+                <a
+                  className={styles.ctaSecondary}
+                  href="#/submit"
+                  onClick={e => { e.preventDefault(); setPage('submit'); }}
+                >Add your model</a>
               </div>
               <HeroStats />
             </div>
@@ -196,6 +209,14 @@ export default function App() {
         <main className={styles.subPage}>
           <div className={styles.subPageContent}>
             <Compare selected={route.models} onChange={setCompareModels} onSelectRun={handleSelectRun} />
+          </div>
+        </main>
+      )}
+
+      {page === 'submit' && (
+        <main className={styles.subPage}>
+          <div className={styles.subPageContent}>
+            <Submit />
           </div>
         </main>
       )}

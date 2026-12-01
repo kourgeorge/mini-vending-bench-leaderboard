@@ -3,6 +3,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine,
 } from 'recharts';
 import { fetchData, runPath } from '@/api.js';
+import SourceBadge from './SourceBadge.jsx';
 import styles from './Compare.module.css';
 
 const MODEL_COLORS = [
@@ -103,6 +104,7 @@ export default function Compare({ selected, onChange, onSelectRun }) {
               >
                 <span className={styles.dot} style={{ background: colorOf(m.model) }} />
                 {m.model}
+                <SourceBadge source={m.source} />
               </button>
             );
           })}
@@ -155,7 +157,7 @@ export default function Compare({ selected, onChange, onSelectRun }) {
               {chosen.map(c => (
                 <span key={c.entry.model} className={styles.legendItem}>
                   <span className={styles.dot} style={{ background: colorOf(c.entry.model) }} />
-                  {c.entry.model}
+                  {c.entry.model} <SourceBadge source={c.entry.source} />
                 </span>
               ))}
             </div>
@@ -170,7 +172,7 @@ export default function Compare({ selected, onChange, onSelectRun }) {
                     <th />
                     {chosen.map(c => (
                       <th key={c.entry.model} style={{ color: colorOf(c.entry.model) }}>
-                        {c.entry.model.split('/').pop()}
+                        {c.entry.model.split('/').pop()} <SourceBadge source={c.entry.source} />
                       </th>
                     ))}
                   </tr>

@@ -84,7 +84,55 @@ npm run publish-results -- --no-push # commit but don't push
 
 It looks for the benchmark repo at `../mini-vending-bench`. Set `BENCH_REPO=/other/path` to change that. It stops if you have other uncommitted changes, and it never force pushes.
 
-Want your own model on the board? Run the benchmark with your model (see the [benchmark README](https://github.com/kourgeorge/mini-vending-bench#readme)) and open an issue or pull request with the run folder.
+Community runs survive this: the export replaces `public/data`, and the community runs are put back from `submissions/` by `npm run build` (see below). `publish-results` itself builds with plain `vite build`, so what it commits is maintainer data only.
+
+## Run your own model
+
+The site has the same guide on its **Run your model** page (`#/submit`). In short:
+
+You need Node.js 22+, an API key and a few dollars (a full 30-day run costs about $0.03 to $22 depending on the model).
+
+```bash
+git clone https://github.com/kourgeorge/mini-vending-bench.git
+cd mini-vending-bench
+npm install
+npm run setup     # asks for model name, API address and key
+npm run demo      # quick 3-day check, about 15 cents
+npm run official  # the real 30-day run with locked settings
+npm run submit    # check, remove secrets, pack one file, offer to open the pull request
+```
+
+- Any model that speaks the OpenAI API works. For Claude, Gemini, Llama and others, put a [LiteLLM](https://github.com/BerriAI/litellm) proxy in front and enter its address. OpenAI users can skip setup and run `export OPENAI_API_KEY=sk-...`.
+- Official settings are locked: 30 days, $500 start, seed 42, all difficulty features on, supplier model `claude-haiku-4-5-20251001`, no supervisor. The supplier model needs an endpoint that serves it (set under `supplier` in `config.json`). If you cannot use it, run `npm start` and the result is listed as a **custom** run.
+- Results vary a lot between runs, so do about 3 runs (`npm run official` again).
+
+## Submissions
+
+Anyone can send in a run. After steps above:
+
+1. `npm run submit` writes one file, `submission-<model>-<runId>.json`, with secrets removed.
+2. Open a pull request that adds that one file to `submissions/` (the [upload page](https://github.com/kourgeorge/mini-vending-bench-leaderboard/upload/main/submissions) works without git).
+
+What happens next:
+
+- A GitHub Action (`.github/workflows/validate-submission.yml`) checks the file and comments on the pull request. It adds the label `submission-ok` or `submission-failed`.
+- It re-calculates the score from the saved run, rejects secrets (API keys, Bearer tokens, server addresses), checks the file is under 5 MB, and rejects a run id that was sent before.
+- If the run says it is official, the settings must match `scripts/lib/official.json` and the settings hash must be right. A run without the official stamp is shown as **custom**.
+- When a maintainer merges the pull request, the Pages workflow runs `npm run build`. That first runs `scripts/ingest_submissions.js`, which copies each valid submission into `public/data/runs/community/<runId>/` and rebuilds `runs.json` and `leaderboard.json`. The site updates by itself.
+
+Trust labels on the site: **verified** means the maintainer ran that model. **community** means all its runs were sent in by others. Community runs are checked by a robot, not re-run, so treat them as a good sign, not proof.
+
+The Action uses `pull_request_target` so it can comment on pull requests from forks. It only ever runs code from `main`, and reads the submission file as plain data. It uses no secrets.
+
+Commands:
+
+```bash
+npm run validate-submission -- path/to/submission-....json   # check one file
+npm run ingest                                              # rebuild community data by hand
+npm test                                                    # run the validator against test/fixtures/
+```
+
+`public/data/runs/community/` is generated and ignored by git. After a local `npm run build`, `runs.json` and `leaderboard.json` also contain community rows. `npm run publish-results` replaces them with maintainer data, so this is harmless.
 
 ## Run it locally
 
@@ -111,6 +159,8 @@ public/data/
 ```
 
 Only `state.json` is needed for a run page to open. Missing optional files are treated as empty.
+
+Community runs use the same layout under `runs/community/<runId>/`. Rows in `runs.json` have `"source": "official"` (maintainer) or `"community"`. Entries in `leaderboard.json` have `"source": "verified"` or `"community"`.
 
 </details>
 

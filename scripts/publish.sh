@@ -62,8 +62,12 @@ rm -rf "$SITE/public/data"
 mkdir -p "$SITE/public"
 cp -R "$OUT" "$SITE/public/data"
 
+# Community submissions are NOT part of the export. The export above replaced public/data wholesale,
+# which also removed public/data/runs/community. Those files are rebuilt from submissions/ by
+# scripts/ingest_submissions.js, which runs as part of "npm run build" (and in the deploy workflow).
+# Here we build with plain vite so the committed data stays maintainer-only.
 echo "==> Building the site"
-npm run build
+npx vite build
 
 CHANGES="$(git status --porcelain -- public/data)"
 if [ -z "$CHANGES" ]; then

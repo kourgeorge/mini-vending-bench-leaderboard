@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/ingest_submissions.js && vite build",
+    "ingest": "node scripts/ingest_submissions.js",
+    "validate-submission": "node scripts/validate_submission.js",
+    "test": "node scripts/test_validator.js",
     "preview": "vite preview",
     "publish-results": "bash scripts/publish.sh"
   },
